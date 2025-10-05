@@ -1,0 +1,11 @@
+services:
+  rss2discord:
+    image: ghcr.io/hayabusa58/rss2discord:main
+    restart: always
+    volumes:
+      - type: bind
+        source: ./config.yaml
+        target: /config.yaml
+      - type: bind
+        source: ./histories
+        target: /histories
