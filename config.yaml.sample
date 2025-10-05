@@ -1,0 +1,8 @@
+---
+rss-source-urls:
+# Example url
+#  - https://news.yahoo.co.jp/rss/topics/top-picks.xml
+webhook-urls:
+#  - https://discord.com/api/webhooks/XXXXXXXX
+# RSS フィードを取得する間隔: デフォルトで10分ごと
+fetch-interval-min: 10
