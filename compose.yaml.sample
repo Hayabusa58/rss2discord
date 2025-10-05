@@ -1,0 +1,11 @@
+services:
+  rss2discord:
+    image: rss2discord:latest
+    restart: always
+    volumes:
+      - type: bind
+        source: ./config.yaml
+        target: /config.yaml
+      - type: bind
+        source: ./histories
+        target: /histories
