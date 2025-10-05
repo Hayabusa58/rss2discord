@@ -1,6 +1,6 @@
 services:
   rss2discord:
-    image: rss2discord:latest
+    image: ghcr.io/hayabusa58/rss2discord:main
     restart: always
     volumes:
       - type: bind
