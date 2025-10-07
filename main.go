@@ -8,12 +8,13 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/mmcdole/gofeed"
 )
 
-var historyFileNamePart = "./histories/last-sent-item-"
+var historyPath = "./histories/"
 
 type DiscordPayload struct {
 	Content string `json:"content"`
@@ -34,10 +35,10 @@ func fetchRssItems(rssUrl string) ([]*gofeed.Item, error) {
 
 }
 
-func isNewItem(item gofeed.Item, rssHostname string) (bool, error) {
-	bytes, err := os.ReadFile(historyFileNamePart + rssHostname)
+func isNewItem(item gofeed.Item, fname string) (bool, error) {
+	bytes, err := os.ReadFile(historyPath + fname)
 	if err != nil {
-		log.Printf("Error: Failed to read %v, %v", historyFileNamePart+rssHostname, err)
+		log.Printf("Error: Failed to read %v, %v", historyPath+fname, err)
 		return false, err
 	}
 	// 新着コンテンツ
@@ -50,7 +51,11 @@ func isNewItem(item gofeed.Item, rssHostname string) (bool, error) {
 }
 
 func SendToDiscord(item *gofeed.Item, webHookUrls []string) error {
-	content := fmt.Sprintf("New Post: [%s](%s)", item.Title, item.Link)
+	author := ""
+	if item.Authors != nil {
+		author = "**" + item.Authors[0].Name + "**"
+	}
+	content := fmt.Sprintf("new post from %s: %s", author, item.Link)
 	payload := DiscordPayload{Content: content}
 	b, _ := json.Marshal(payload)
 	for _, url := range webHookUrls {
@@ -74,18 +79,21 @@ func main() {
 		var items = map[string][]*gofeed.Item{}
 		for _, rssUrl := range config.RssSourceUrls {
 			url, _ := url.Parse(rssUrl)
-			hostname := url.Hostname()
-			_, err := os.Stat(historyFileNamePart + hostname)
+			hostname := url.Host
+			path := url.Path
+			fname := hostname + strings.ReplaceAll(path, "/", "-")
+			fname = strings.ReplaceAll(fname, ".", "-")
+			_, err := os.Stat(historyPath + fname)
 			// Not exists
 			if err != nil {
-				os.WriteFile(historyFileNamePart+hostname, []byte(""), 0666)
+				os.WriteFile(historyPath+fname, []byte(""), 0666)
 			}
 			items[rssUrl], err = fetchRssItems(rssUrl)
 			if err != nil {
 				log.Printf("Warning: Failed to fetch RSS, %v", err)
 			}
 			latestItem := items[rssUrl][0]
-			flag, err := isNewItem(*latestItem, hostname)
+			flag, err := isNewItem(*latestItem, fname)
 			if err != nil {
 				log.Printf("Warning: Failed to check item, %v", err)
 			}
@@ -93,7 +101,7 @@ func main() {
 				log.Printf("Info: New post coming!: %v %v", latestItem.Content, latestItem.Link)
 				SendToDiscord(latestItem, config.WebhookUrls)
 
-				os.WriteFile(historyFileNamePart+hostname, []byte(latestItem.Link), 0666)
+				os.WriteFile(historyPath+fname, []byte(latestItem.Link), 0666)
 			} else {
 				log.Println("Info: No new post, skipping.")
 			}
