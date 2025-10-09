@@ -89,8 +89,9 @@ func main() {
 				os.WriteFile(historyPath+fname, []byte(""), 0666)
 			}
 			items[rssUrl], err = fetchRssItems(rssUrl)
-			if err != nil {
+			if err != nil || items[rssUrl] != nil {
 				log.Printf("Warning: Failed to fetch RSS, %v", err)
+				continue
 			}
 			latestItem := items[rssUrl][0]
 			flag, err := isNewItem(*latestItem, fname)
